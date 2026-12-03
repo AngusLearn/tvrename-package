@@ -15,6 +15,7 @@ A command-line tool to rename and organize TV series files automatically using d
 *   **Dry-Run Mode:**  Allows you to preview the changes before actually renaming files.
 *   **Copy or Rename:**  Supports both renaming and copying files to a new location.
 *   **Episode Shift:**  Handles cases where local episode numbering differs from TMDb (e.g. using a `.config` file with an `episode_shift` setting).
+*   **Subtitle Language Tags:**  Keeps the language tag in front of a subtitle extension (`.eng.srt`, `.chs&jpn.ass`, `.cht&jpn.ass`, `.zh-Hant.srt`), so the different subtitle variants of one episode are kept side by side instead of overwriting each other.
 *   **Configuration File:**  Supports a `.config` file for specifying an episode shift.
 *   **Colorized Output:** Provides informative and visually appealing output using `colorama`.
 
@@ -146,6 +147,17 @@ episode_shift = 1
 
 
 This example sets the episode shift to 1, meaning that the script will subtract 1 from the TMDb episode number to determine the local episode number.
+
+## Subtitle Files
+
+Files with a subtitle extension (`.ass`, `.srt`, `.ssa`, `.sub`, `.vtt`, `.smi`, `.lrc`, `.txt`) keep the language tag that sits right before the extension, so a release that ships more than one subtitle for the same episode lands as separate files instead of overwriting itself:
+
+```
+[Group][Series][43][1080p].chs&jpn.ass  ->  Series - S01E43 - Episode Title.chs&jpn.ass
+[Group][Series][43][1080p].cht&jpn.ass  ->  Series - S01E43 - Episode Title.cht&jpn.ass
+```
+
+A tag is a dot-separated word made of letters, digits, `_`, `-`, and `&`/`+` separators (`.cht`, `.zh-Hant`, `.chs&jpn`). Bracketed or spaced parts of the release name are not treated as tags, so `[Group][Series][43][1080p].ass` is simply renamed to `Series - S01E43 - Episode Title.ass`.
 
 ## Platform-Specific Notes
 

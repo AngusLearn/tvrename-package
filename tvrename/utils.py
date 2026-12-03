@@ -53,12 +53,21 @@ def extract_from_folder_name(folder_name):
     return None, folder_name
 
 def get_full_extension(filename):
-    """Gets the full extension for subtitle files, including language codes."""
+    """Gets the full extension for subtitle files, including language codes.
+
+    A language code is any dot-separated tag right before the subtitle
+    extension and may contain separators such as ``&``, ``+`` or ``_``, so
+    variants like ``[Group][Show][43][1080p].chs&jpn.ass`` and
+    ``...cht&jpn.ass`` keep their tag instead of both collapsing to ``.ass``.
+    """
     subtitle_exts = ['.ass', '.srt', '.ssa', '.sub', '.vtt', '.smi', '.lrc', '.txt']
+    # .chs&jpn / .zh-Hant / .pt_BR style tags, but never a bracketed or spaced
+    # part of the release name (e.g. "[1080p].ass" stays ".ass").
+    lang_pattern = r"\.[A-Za-z0-9][A-Za-z0-9_-]*(?:[&+_][A-Za-z0-9][A-Za-z0-9_-]*)*"
     for ext in subtitle_exts:
         if filename.lower().endswith(ext):
             # Check for language code before the extension
-            pattern = rf'(\.[a-zA-Z0-9-]+)?{re.escape(ext)}$'
+            pattern = rf'({lang_pattern})?{re.escape(ext)}$'
             match = re.search(pattern, filename, re.IGNORECASE)
             if match:
                 lang_part = match.group(1) if match.group(1) else ''
