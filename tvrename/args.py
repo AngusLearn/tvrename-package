@@ -18,6 +18,10 @@ def parse_arguments():
     parser.add_argument("--input", nargs='+', help="Path to the input directory or file (supports wildcards). Accepts multiple patterns.", default=["."])
     parser.add_argument("--format", help="Custom format for renaming files. Use placeholders like {n} for series, {t} for title, and {s00e00} for season and episode. (e.g. {t} - {s00e00} - {e})")
     parser.add_argument("--lang", default="ja-JP", help="Language for TMDb data in ISO 639-1 format (default: ja-JP).")
+    parser.add_argument("--shift", type=int, metavar="N",
+                        help="Override the episode shift from .config (N is subtracted from the "
+                             "TMDb episode number to get your local number). Wins over any "
+                             ".config file, which is only read when this is omitted.")
     parser.add_argument("--season", type=int, help="Process only a specific season (default: all).")
     parser.add_argument("--output", help="Output directory for renamed files.")
     parser.add_argument("--action", choices=["dry-run", "rename", "copy", "hardlink"], default="dry-run", help="Action to perform (default: dry-run).")

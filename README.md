@@ -14,7 +14,7 @@ A command-line tool to rename and organize TV series files automatically using d
 *   **TMDb ID or Series Title:**  Can identify series using either the TMDb ID or the series title.
 *   **Dry-Run Mode:**  Allows you to preview the changes before actually renaming files.
 *   **Copy or Rename:**  Supports both renaming and copying files to a new location.
-*   **Episode Shift:**  Handles cases where local episode numbering differs from TMDb (e.g. using a `.config` file with an `episode_shift` setting).
+*   **Episode Shift:**  Handles cases where local episode numbering differs from TMDb, via a `.config` file with an `episode_shift` setting or a one-off `--shift` on the command line.
 *   **Subtitle Language Tags:**  Keeps the language tag in front of a subtitle extension (`.eng.srt`, `.chs&jpn.ass`, `.cht&jpn.ass`, `.zh-Hant.srt`), so the different subtitle variants of one episode are kept side by side instead of overwriting each other.
 *   **First-Run Key Setup:**  `tvrename --add-key` stores your own TMDb key in your user profile (mode `600`), verifying it against TMDb before saving, so no administrator rights are needed.
 *   **Configuration File:**  Supports a `.config` file for specifying an episode shift.
@@ -111,6 +111,7 @@ tvrename [options]
 *   `--input INPUT`: Path to the input directory or file (supports wildcards). Accepts multiple patterns (e.g. `"*mkv" "*.ass"`). Defaults to the current directory.
 *   `--format FORMAT`: Custom format for renaming files.  Supports placeholders like `{n}` (series name), `{t}` (episode title), and `{s00e00}` (season and episode number).  Also supports `.take(length)` for truncation.
 *   `--lang LANG`: Language for TMDb data (default: `ja-JP`).
+*   `--shift N`: Override the episode shift from `.config` for this run. Wins over any `.config` file; see [Configuration File](#configuration-file).
 *   `--season SEASON`: Process only a specific season (default: all).
 *   `--output OUTPUT`: Output directory for renamed files.
 *   `--action {dry-run,rename,copy,hardlink}`: Action to perform (default: `dry-run`).
@@ -167,6 +168,20 @@ episode_shift = 1
 
 
 This example sets the episode shift to 1, meaning that the script will subtract 1 from the TMDb episode number to determine the local episode number.
+
+### Choosing the shift
+
+The shift is resolved in this order, and the run always prints which one was used:
+
+| # | Source | Example |
+|---|---|---|
+| 1 | `--shift` (wins, and is meant as a one-off) | `tvrename --shift 0` |
+| 2 | `episode_shift` in the `.config` file | `episode_shift = 1` |
+| 3 | Default, when neither is given | `0` |
+
+`--shift 0` is an explicit override, not "unset" — it cancels a shift that the `.config` file asks for, which is the usual way to handle one episode that is numbered the normal way. Negative values work (`--shift=-1`), and `--shift` is read even when the `.config` file is missing or broken.
+
+A `.config` file that exists but cannot be used (no `[ShiftConfig]` header, a non-integer value, unreadable permissions) stops the run with an error instead of quietly falling back to `0`, because a wrong shift renames every episode to the wrong number. Pass `--shift` to proceed without fixing the file.
 
 ## Subtitle Files
 

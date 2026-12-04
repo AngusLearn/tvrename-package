@@ -96,7 +96,11 @@ def main():
                 break
     if not config_path:
         config_path = Path(".") / ".config"
-    episode_shift = load_config(config_path)
+    try:
+        episode_shift = load_config(config_path, args.shift)
+    except ValueError as e:
+        print(f"{red_bold}Error:{reset} {e}")
+        sys.exit(1)
 
     # Determine current folder name
     if args.input and args.input != ['.']:
