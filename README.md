@@ -207,7 +207,10 @@ A tag is a dot-separated word made of letters, digits, `_`, `-`, and `&`/`+` sep
 | A delimited bare number | `[01]`, `(07)`, `- 03 -`, `_12_`, `.05.` |
 
 *   **Re-download tags are ignored:** `v2`, `_v2` and `ver.10` after the number never change which episode is matched.
-*   **Technical tags are not episodes:** resolutions (`1080p`, `2160p`), codecs (`x264`, `HEVC`), colour depth (`10bit`), audio (`5.1`, `DTS-HD`, `AAC`), file sizes (`700MB`), years and ISO dates (`(2019)`, `2024-01-13`) and CRC hashes (`[7422A61D]`) are blanked out before the name is read. A number glued to a letter is always read as a tag, never an episode.
+*   **Technical tags are not episodes:** resolutions (`1080p`, `2160p`), codecs (`x264`, `HEVC`), colour depth (`10bit`), audio (`5.1`, `DTS-HD`, `AAC`), file sizes (`700MB`), years and dates (`(2019)`, `2024-01-13`, `24.01.13`) and CRC hashes (`[7422A61D]`) are blanked out before the name is read. A number glued to a letter is always read as a tag, never an episode.
+*   **A release group's number is not an episode:** in `[Chihaya-08] Show - 03`, the `08` belongs to the group's tag and the `03` is the episode. Digits hanging off a word inside brackets are treated as part of that tag, unless the bracket spells a season (`[S01-01]`).
+*   **Fractional numbering stays with its episode:** `Ep01.5` is episode 1, not episode 5.
+*   **A run of episodes is named by its first one:** `01-03`, `01 - 03` and `S01E01-03` all name the file after episode 1, joined with the titles of the run.
 *   **Specials must announce themselves:** a marker without a season counts as the main season; season 0 only matches when the name says `S00`, `SP01` or `Special`.
 *   **Ties go to the lowest season,** so an unqualified `Ep03` means `S01E03`.
 *   Anything that still matches nothing is listed at the end and left untouched — `--action dry-run` (the default) shows the plan before anything moves.

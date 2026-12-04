@@ -23,6 +23,7 @@ from collections import namedtuple
 # The spaces keep every character offset the same, so positions stay comparable.
 NOISE = [
     r"\d{4}[-.]\d{1,2}[-.]\d{1,2}",        # 2024-01-13
+    r"(?<!\d)\d{1,4}[.-]\d{1,2}[.-]\d{1,4}(?!\d)",   # 24.01.13, 01.13.2024, 03-05-2024
     r"\b(?:19|20)\d{2}\b",                 # a bare year
     r"\b\d{3,4}[pi]\b",                    # 1080p, 720p, 2160i
     r"\b4k\b",
@@ -32,7 +33,8 @@ NOISE = [
     r"\bweb ?dl\b", r"\bwebrip\b", r"\bhdtv\b", r"\bxvid\b", r"\bdivx\b",
     r"\bdvd ?rip\b", r"\bhdrip\b", r"\bremux\b", r"\bsample\b", r"\bcomplete\b",
     r"\bdts(?:[ .-]?hd)?\b",
-    r"\d[ .]\d(?:[ .]\d)?\b",              # 5.1, 7.1, 2.0
+    # 5.1, 7.1, 2.0 - but not the ".5" of Ep01.5, which is part of the number.
+    r"(?<![0-9a-z])\d+[ .]\d(?:[ .]\d)?\b",
     r"\be?[ac]{1,2}3\b", r"\baac\b", r"\bflac\b", r"\bopus\b", r"\bddp?\d\b",
     r"\b\d+[ .]?[mg]b\b",                  # 700MB
     r"\[[0-9a-f]{6,12}\]",                 # par2 / crc hashes
@@ -61,8 +63,9 @@ MARKERS = [
     ("word", 93, EDGE + r"(?:episode|eps|ep|e|num|no|#|＃)" + GAP + NUM + VERSION),
     # CJK counters: 第3话, 第12話, 3巻, 5幕
     ("cjk", 91, EDGE + r"第?" + NUM + r"[話活话章巻卷夜幕回弾節]"),
-    # a delimited bare number: [01], (07), - 03 -, _05_, .12.
-    ("bare", 84, DELIM_BEFORE + r"\s*" + NUM + VERSION + r"\s*" + DELIM_AFTER),
+    # a delimited bare number: [01], (07), - 03 -, _05_, .12. The lookbehind
+    # rejects the ".5" of Ep01.5, which is a decimal tail, not a second episode.
+    ("bare", 84, DELIM_BEFORE + r"(?<!\d[.])\s*" + NUM + VERSION + r"\s*" + DELIM_AFTER),
 ]
 
 Token = namedtuple("Token", "number season score kind start")
@@ -87,6 +90,25 @@ def season_penalty(season_number, text):
     return 25 if season_number == 0 else 0
 
 
+# A release group's own tag often carries a number of its own ([Chihaya-08],
+# [SD-Studio-13], [YMD-x]). Inside brackets, digits hanging off a word by a
+# dash or underscore belong to the tag, never to the episode.
+BRACKETS = re.compile(r"\[[^\]]*\]")
+DIGITS_ON_A_WORD = re.compile(r"(?<=[a-z])[-_]\d+")
+# ...unless the bracket is spelling out a season and episode, S01-01 or 1x03.
+SEASON_FORM = re.compile(r"s\d+\s*[-_. e]+\d+|\d+x\d+", re.IGNORECASE)
+
+
+def _blank_group_tags(text):
+    """Blank the number in a bracketed tag such as [Chihaya-08]."""
+    def scrub(bracket):
+        if SEASON_FORM.search(bracket.group()):
+            return bracket.group()
+        return DIGITS_ON_A_WORD.sub(lambda digits: " " * len(digits.group()), bracket.group())
+
+    return BRACKETS.sub(scrub, text)
+
+
 def blank_noise(text):
     """Blank out technical tags, keeping every character offset in place.
 
@@ -96,7 +118,7 @@ def blank_noise(text):
     blank = lambda match: " " * len(match.group())
     for pattern in NOISE:
         text = re.sub(pattern, blank, text, flags=re.IGNORECASE)
-    return text
+    return _blank_group_tags(text)
 
 
 def scan(filename):

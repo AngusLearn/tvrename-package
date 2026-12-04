@@ -186,8 +186,8 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
                 new_name = new_name.replace("{s00e00}", f"S{season_number:02d}E{tmdb_episode_number:02d}")
 
             multi_episode_patterns = [
-                rf"\bS{season_number:02d}E{local_episode_number:02d}-(\d{{2,3}})\b",
-                rf"\b{local_episode_number:02d}-(\d{{2,3}})\b",
+                rf"\bS{season_number:02d}E{local_episode_number:02d}\s*-\s*(\d{{2,3}})\b",
+                rf"\b{local_episode_number:02d}\s*-\s*(\d{{2,3}})\b",
             ]
 
             multi_episode_match = None
@@ -196,6 +196,7 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
                 if multi_episode_match:
                     break
 
+            is_range_start = False
             if multi_episode_match:
                 range_end = int(multi_episode_match.group(1))
                 if range_end >= local_episode_number:
@@ -205,6 +206,7 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
                         if tmdb_episode_number <= ep["episode_number"] <= range_end
                     ]
                     if episode_titles:
+                        is_range_start = True
                         range_str = f"S{season_number:02d}E{local_episode_number:02d}-{range_end:02d}"
                         title_str = " ／ ".join(episode_titles)
                         if not args.format:
@@ -245,6 +247,16 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
                 rf"\[{local_episode_number:02d}_?(END|FIN)\]",
                 rf"Part\.0?{local_episode_number}",
             ]
+
+            # A run such as "01-03" names the file by the episode it starts with.
+            # It outranks a plain hit on the episode it ends with, so a three
+            # episode file is not renamed after its last episode.
+            if is_range_start:
+                new_file_name = f"{new_name}{get_full_extension(file.name)}"
+                dest_dir = Path(output_path) if output_path else file.parent
+                range_score = 95 - season_penalty(season_number, matchable)
+                all_matches.append((range_score, season_number, tmdb_episode_number, local_episode_number,
+                                    new_name, dest_dir / new_file_name))
 
             # Collect matches for this episode
             already_found = len(all_matches)

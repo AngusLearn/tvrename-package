@@ -68,6 +68,19 @@ NAMING_CASES = [
     ("Show [S00E01].mkv", "S00E01"),
     ("Show [SP01].mkv", "S00E01"),
     ("Show - Special 01.mkv", "S00E01"),
+    # a run of episodes is named by the episode it starts with
+    ("Show - 01-03 [1080p].mkv", "S01E01"),
+    ("Show - S01E01-03 [1080p].mkv", "S01E01"),
+    ("[Group][Show][01-03][1080p].mkv", "S01E01"),
+    # a release group whose own tag carries a number of its own
+    ("[Chihaya-08] Show - 03 [1080p].mkv", "S01E03"),
+    ("[GJS-UBW] Show - 12 [1080p].mkv", "S01E12"),
+    ("[LoliHouse] Show - 07 [1080p-WebRip][8bit].mkv", "S01E07"),
+    # fractional numbering belongs to the episode it is written on
+    ("Show - Ep01.5 [1080p].mkv", "S01E01"),
+    # trailing notes some release groups append
+    ("Show - 01 (终) [1080p].mkv", "S01E01"),
+    ("Show - 01 of 24 [1080p].mkv", "S01E01"),
 ]
 
 NOISE_CASES = [
@@ -85,6 +98,14 @@ NOISE_CASES = [
     "Show [2024-01-13][1080p].mkv",
     "Show [v2][1080p].mkv",
     "Show - 2nd Episode.mkv",
+    "Show - 24.01.13 [1080p].mkv",
+    "Show - 01.13.2024 [1080p].mkv",
+    "Show - 13.01.2024.mkv",
+    "Show [10-bits][1080p].mkv",
+    "Show [Hi-10p] [1080p].mkv",
+    # a group tag's own number, when the name carries no episode number
+    "[Chihaya-08] Show [1080p].mkv",
+    "[Group-2024] Show [1080p].mkv",
 ]
 
 
@@ -102,6 +123,17 @@ def test_noise_blanking_keeps_offsets():
     text = "Show [1080p][05].mkv"
     assert len(blank_noise(text)) == len(text)
     assert "1080" not in blank_noise(text)
+
+
+def test_a_groups_own_number_is_blank_but_a_season_is_not():
+    """[Chihaya-08] is a tag; [S01-01] is a season and episode."""
+    assert "08" not in blank_noise("[Chihaya-08] Show - 03 [1080p].mkv")
+    assert "01-01" in blank_noise("[S01-01] Show [1080p].mkv")
+
+
+def test_dates_are_blank_whatever_order_the_parts_are_in():
+    for text in ("Show - 24.01.13.mkv", "Show - 01.13.2024.mkv", "Show [2024-01-13].mkv"):
+        assert not any(t.number in (24, 13, 2024) for t in scan(text)), text
 
 
 def test_version_tag_is_separate_from_the_episode_number():
