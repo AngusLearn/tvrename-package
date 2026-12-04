@@ -4,6 +4,16 @@ import argparse
 def parse_arguments():
     """Parses command-line arguments."""
     parser = argparse.ArgumentParser(description="Rename and organize series files.")
+    parser.add_argument(
+        "--add-key",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="API_KEY",
+        help="Store your TMDb API key or v4 read access token and exit. Without a "
+             "value the key is prompted for without echoing. Get one at "
+             "https://www.themoviedb.org/settings/api",
+    )
     parser.add_argument("--q", help="TMDb ID or series title to search for.")
     parser.add_argument("--input", nargs='+', help="Path to the input directory or file (supports wildcards). Accepts multiple patterns.", default=["."])
     parser.add_argument("--format", help="Custom format for renaming files. Use placeholders like {n} for series, {t} for title, and {s00e00} for season and episode. (e.g. {t} - {s00e00} - {e})")

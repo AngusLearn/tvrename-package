@@ -16,6 +16,7 @@ A command-line tool to rename and organize TV series files automatically using d
 *   **Copy or Rename:**  Supports both renaming and copying files to a new location.
 *   **Episode Shift:**  Handles cases where local episode numbering differs from TMDb (e.g. using a `.config` file with an `episode_shift` setting).
 *   **Subtitle Language Tags:**  Keeps the language tag in front of a subtitle extension (`.eng.srt`, `.chs&jpn.ass`, `.cht&jpn.ass`, `.zh-Hant.srt`), so the different subtitle variants of one episode are kept side by side instead of overwriting each other.
+*   **First-Run Key Setup:**  `tvrename --add-key` stores your own TMDb key in your user profile (mode `600`), verifying it against TMDb before saving, so no administrator rights are needed.
 *   **Configuration File:**  Supports a `.config` file for specifying an episode shift.
 *   **Colorized Output:** Provides informative and visually appealing output using `colorama`.
 
@@ -56,22 +57,37 @@ A command-line tool to rename and organize TV series files automatically using d
     *   **Keep your API key safe!**  Treat it like a password and don't share it publicly.
     
 
-5.  **Set the API Key as an Environment Variable:**
+5.  **Add your TMDb API key:**
 
-    You need to set the TMDb API key as an environment variable named `API_KEY`. The script looks for this variable in a `.env` file:
-    
-    - **On Windows**: Located at `C:\tvrename\.env`
-    - **On Linux/macOS**: Located at `/etc/tvrename/.env`
+    The easiest way is the built-in helper. It asks for your key (without echoing it), checks it against TMDb, and saves it to a file only your account can read — no administrator rights needed:
 
-    Create this file (if it doesn't exist) and add the following line:
+    ```bash
+    tvrename --add-key
+    ```
+
+    You can also pass the key directly if you prefer (beware: it then appears in your shell history):
+
+    ```bash
+    tvrename --add-key YOUR_TMDB_API_KEY
+    ```
+
+    Both the **API Key (v3 auth)** and the **API Read Access Token (v4 API)** work; the tool detects which one you pasted and sends it the correct way. Nothing is written unless TMDb accepts the key, and running `--add-key` again replaces the stored key after asking first.
+
+    **Manual alternative:** create a `.env` file containing one line and place it where the tool looks (see the lookup order below):
 
     ```plaintext
     API_KEY=YOUR_TMDB_API_KEY
     ```
 
-    (Replace `YOUR_TMDB_API_KEY` with your actual API key.)
+    **Where the key is read from**, in order — the first one that exists wins:
 
-    **Alternative methods:**
+    1.  the `API_KEY` environment variable;
+    2.  `DOTENV_PATH`, if you set it;
+    3.  `~/.config/tvrename/.env` on Linux/macOS (`%APPDATA%\tvrename\.env` on Windows) — what `--add-key` writes;
+    4.  the legacy system-wide `/etc/tvrename/.env` (`C:\tvrename\.env`), still supported for shared machines.
+
+    **Other ways to set it:**
+
     - **Windows**: Set environment variable through System Properties:
       1. Open System Properties (Windows key + Break)
       2. Click "Environment Variables"
@@ -90,13 +106,17 @@ tvrename [options]
 
 **Options:**
 
-*   `--q SERIES_TITLE_OR_TMDB_ID`, `--q SERIES_TITLE_OR_TMDB_ID`: TMDb ID or series title to search for.
+*   `--add-key [API_KEY]`: Store your TMDb API key or v4 read access token and exit. Without a value the key is prompted for without echoing.
+*   `--q SERIES_TITLE_OR_TMDB_ID`: TMDb ID or series title to search for.
 *   `--input INPUT`: Path to the input directory or file (supports wildcards). Accepts multiple patterns (e.g. `"*mkv" "*.ass"`). Defaults to the current directory.
 *   `--format FORMAT`: Custom format for renaming files.  Supports placeholders like `{n}` (series name), `{t}` (episode title), and `{s00e00}` (season and episode number).  Also supports `.take(length)` for truncation.
 *   `--lang LANG`: Language for TMDb data (default: `ja-JP`).
 *   `--season SEASON`: Process only a specific season (default: all).
 *   `--output OUTPUT`: Output directory for renamed files.
-*   `--action {dry-run,rename,copy}`: Action to perform (default: `dry-run`).
+*   `--action {dry-run,rename,copy,hardlink}`: Action to perform (default: `dry-run`).
+*   `-r`, `--recursive`: Process files recursively in the input directory.
+*   `--rename-hardlink`: When using hardlink, rename the destination file if it has the same inode but a different name. Use only with `--action hardlink`.
+*   `--title-match`: Use fuzzy matching for episode titles using `pykakasi` and `rapidfuzz`.
 *   `--help`: Show this help message and exit.
 
 **Examples:**
@@ -163,13 +183,15 @@ A tag is a dot-separated word made of letters, digits, `_`, `-`, and `&`/`+` sep
 
 ### Windows
 - Use backslashes (`\`) in file paths or forward slashes (`/`)
-- Default `.env` location: `C:\tvrename\.env`
+- Per-user key file (written by `--add-key`): `%APPDATA%\tvrename\.env`
+- Legacy system-wide key file, still read: `C:\tvrename\.env`
 - Use quotes around wildcard patterns: `"*.mkv"`
 - UNC paths are supported for network locations
 
 ### Linux/macOS
 - Use forward slashes (`/`) in file paths
-- Default `.env` location: `/etc/tvrename/.env`
+- Per-user key file (written by `--add-key`): `~/.config/tvrename/.env`, or `$XDG_CONFIG_HOME/tvrename/.env` when set
+- Legacy system-wide key file, still read: `/etc/tvrename/.env`
 - Use quotes around wildcard patterns: `"*.mkv"`
 - Shell expansion is supported
 

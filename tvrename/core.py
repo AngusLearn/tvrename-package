@@ -4,6 +4,7 @@ import shutil
 import requests
 import re
 from pathlib import Path
+from .apikey import auth_kwargs
 from .utils import sanitize_filename, apply_truncation, get_full_extension, normalize_filename, yellow, green, yellow_bold, red_bold, green_bold, light_blue, reset
 
 
@@ -32,13 +33,13 @@ def _match_quality(normalized, match_obj, matched_name, episode_num):
 
 def fetch_series_details(query, api_key, lang="ja-JP"):
     """Fetches series details from TMDb."""
-    params = {"api_key": api_key, "include_adult": "true", "language": lang}
+    params = {"include_adult": "true", "language": lang}
     if query.isdigit():
         url = f"https://api.themoviedb.org/3/tv/{query}"
     else:
         url = "https://api.themoviedb.org/3/search/tv"
         params["query"] = query
-    response = requests.get(url, params=params, timeout=30)
+    response = requests.get(url, timeout=30, **auth_kwargs(api_key, params))
     if response.status_code == 200:
         data = response.json()
         if query.isdigit():  # If searching by ID

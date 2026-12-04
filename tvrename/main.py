@@ -3,10 +3,10 @@
 import os
 import sys
 from pathlib import Path
-from dotenv import load_dotenv
 from colorama import init
 from glob import glob
 
+from .apikey import auth_kwargs, dotenv_candidates, load_api_key, run_add_key
 from .args import parse_arguments
 from .config import load_config
 from .core import fetch_series_details, process_file, _perform_action
@@ -14,23 +14,8 @@ from .utils import sanitize_filename, extract_from_folder_name, yellow, red, yel
 import requests
 
 
-
-
 # Initialize colorama
 init(autoreset=True)
-
-# Default path based on OS
-if os.name == 'nt':
-    default_env_path = "C:\\tvrename\\.env"
-else:
-    default_env_path = "/etc/tvrename/.env"
-
-dotenv_path = os.getenv("DOTENV_PATH", default_env_path)
-
-if Path(dotenv_path).exists():
-    load_dotenv(dotenv_path=dotenv_path)
-
-API_KEY = os.getenv("API_KEY")
 
 
 def _get_destin_display(file, final_output_path, output_path):
@@ -52,14 +37,18 @@ def _perform_rename(file, final_output_path, args, action):
 
 def main():
     """Main function to run the tvrename script."""
-    global API_KEY
-
     args = parse_arguments()
 
-    # Validate API key
-    if not API_KEY:
-        print(f"{red_bold}Error: API_KEY not found in environment variables{reset}")
-        print(f"Please ensure your API key is set in {dotenv_path}")
+    # --add-key is a setup command: it stores a credential and stops there.
+    if args.add_key is not None:
+        sys.exit(run_add_key(args.add_key))
+
+    api_key = load_api_key()
+    if not api_key:
+        searched = " or ".join(str(path) for path in dotenv_candidates())
+        print(f"{red_bold}Error: no TMDb API key found{reset}")
+        print(f"Run {yellow_bold}tvrename --add-key{reset} to store one, or write "
+              f"'API_KEY=your_key' to {searched}")
         sys.exit(1)
 
     # Collect files from all input patterns
@@ -127,7 +116,7 @@ def main():
         sys.exit(1)
 
     try:
-        series_details = fetch_series_details(tmdb_id or series_name, API_KEY, args.lang)
+        series_details = fetch_series_details(tmdb_id or series_name, api_key, args.lang)
         tmdb_id = series_details["id"]
         series_name = sanitize_filename(series_details["name"])
         print(f"Series found: {green_bold}{series_name} [tmdbid-{tmdb_id}]{reset}")
@@ -150,8 +139,8 @@ def main():
         try:
             season_response = requests.get(
                 season_url,
-                params={"api_key": API_KEY, "include_adult": "true", "language": args.lang},
                 timeout=30,
+                **auth_kwargs(api_key, {"include_adult": "true", "language": args.lang}),
             )
         except requests.RequestException as e:
             print(f"{red_bold}=Failed= to fetch Season {season_number} details: {e}{reset}")
