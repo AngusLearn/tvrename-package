@@ -263,7 +263,7 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
             # never spell-checked (Ep01v2, [E02], episode7, 第12话 in brackets...).
             if len(all_matches) == already_found:
                 score = score_for(generic_markers, season_number, local_episode_number) - season_penalty(season_number, matchable)
-                if score:
+                if score > 0:
                     new_file_name = f"{new_name}{get_full_extension(file.name)}"
                     dest_dir = Path(output_path) if output_path else file.parent
                     final_output_path = dest_dir / new_file_name

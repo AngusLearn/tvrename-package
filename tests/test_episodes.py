@@ -12,6 +12,8 @@ from tvrename.episodes import blank_noise, scan, score_for
 
 TITLES = {1: "One", 2: "Two", 3: "Three", 5: "Five", 7: "Seven", 12: "Twelve", 23: "Twenty Three"}
 SEASONS = {
+    # a specials season, so an unqualified number must not drift into it
+    0: {"episodes": [{"episode_number": n, "name": "Extra " + TITLES[n]} for n in (1, 2, 5, 7)]},
     1: {"episodes": [{"episode_number": n, "name": t} for n, t in TITLES.items()]},
     2: {"episodes": [{"episode_number": n, "name": "S2 " + t} for n, t in TITLES.items()]},
 }
@@ -62,6 +64,10 @@ NAMING_CASES = [
     ("Show [01END].mkv", "S01E01"),
     ("Show Vol.05.mkv", "S01E05"),
     ("Show - 01 - 03 [1080p].mkv", "S01E01"),
+    # a specials season must only be used when the name says so
+    ("Show [S00E01].mkv", "S00E01"),
+    ("Show [SP01].mkv", "S00E01"),
+    ("Show - Special 01.mkv", "S00E01"),
 ]
 
 NOISE_CASES = [
@@ -112,5 +118,6 @@ def test_specials_need_to_say_so():
     """A bare marker prefers the main season; S00/SP still reach season 0."""
     from tvrename.episodes import season_penalty
     assert season_penalty(0, "Show [Ep01][1080p].mkv") > 0
-    assert season_penalty(0, "Show [S00E01].mkv") == 0
     assert season_penalty(1, "Show [Ep01][1080p].mkv") == 0
+    assert season_penalty(0, "Show [S00E01].mkv") == 0
+    assert season_penalty(1, "Show [S00E01].mkv") > 0

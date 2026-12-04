@@ -74,14 +74,17 @@ SPECIAL_MARKERS = re.compile(
 
 
 def season_penalty(season_number, text):
-    """Points off for matching a season 0 (specials) entry the name never claimed.
+    """Points off for the season a name did not claim.
 
-    Without this, a bare ``Ep01`` ties between season 1 and a season of
-    minisodes, and which one wins is decided by dictionary order.
+    A bare ``Ep01`` should mean season 1, not a season of minisodes that happens
+    to have eight episodes, so season 0 is discounted unless the name says
+    ``S00``/``SP01``/``Special``. The reverse also holds: when the name does say
+    so, the numbered seasons are discounted instead. Without this, which season
+    wins a tie is decided by dictionary order.
     """
-    if season_number == 0 and not SPECIAL_MARKERS.search(text):
-        return 25
-    return 0
+    if SPECIAL_MARKERS.search(text):
+        return 0 if season_number == 0 else 25
+    return 25 if season_number == 0 else 0
 
 
 def blank_noise(text):
