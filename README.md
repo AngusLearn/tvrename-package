@@ -194,6 +194,31 @@ Files with a subtitle extension (`.ass`, `.srt`, `.ssa`, `.sub`, `.vtt`, `.smi`,
 
 A tag is a dot-separated word made of letters, digits, `_`, `-`, and `&`/`+` separators (`.cht`, `.zh-Hant`, `.chs&jpn`). Bracketed or spaced parts of the release name are not treated as tags, so `[Group][Series][43][1080p].ass` is simply renamed to `Series - S01E43 - Episode Title.ass`.
 
+## How Files Are Recognised
+
+`tvrename` reads the episode marker out of the file name instead of looking for one fixed layout. It collects every number presented as an episode marker and keeps the strongest one:
+
+| Marker | Examples |
+|---|---|
+| Season and episode | `S01E01`, `s1e1`, `S01 ep 03`, `[S01E01v2]` |
+| `NxEE` | `1x07`, `2x03` |
+| Episode words | `Ep01`, `Episode 05`, `EP.03`, `[E02]`, `#05`, `No.12` |
+| CJK counters | `第3话`, `第12話`, `第2巻`, `第01夜` |
+| A delimited bare number | `[01]`, `(07)`, `- 03 -`, `_12_`, `.05.` |
+
+*   **Re-download tags are ignored:** `v2`, `_v2` and `ver.10` after the number never change which episode is matched.
+*   **Technical tags are not episodes:** resolutions (`1080p`, `2160p`), codecs (`x264`, `HEVC`), colour depth (`10bit`), audio (`5.1`, `DTS-HD`, `AAC`), file sizes (`700MB`), years and ISO dates (`(2019)`, `2024-01-13`) and CRC hashes (`[7422A61D]`) are blanked out before the name is read. A number glued to a letter is always read as a tag, never an episode.
+*   **Specials must announce themselves:** a marker without a season counts as the main season; season 0 only matches when the name says `S00`, `SP01` or `Special`.
+*   **Ties go to the lowest season,** so an unqualified `Ep03` means `S01E03`.
+*   Anything that still matches nothing is listed at the end and left untouched — `--action dry-run` (the default) shows the plan before anything moves.
+
+The conventions above are covered by tests:
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
 ## Platform-Specific Notes
 
 ### Windows

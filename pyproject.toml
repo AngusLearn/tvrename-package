@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tvrename"
-version = "0.3.0"
+version = "0.4.0"
 description = "A command-line tool to rename and organize TV series files."
 readme = "README.md"
 license = {text = "MIT"}
@@ -20,6 +20,9 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/AngusLearn/tvrename-package"
+
+[project.optional-dependencies]
+dev = ["pytest"]
 
 [project.scripts]
 tvrename = "tvrename.main:main"

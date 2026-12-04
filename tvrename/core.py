@@ -5,6 +5,7 @@ import requests
 import re
 from pathlib import Path
 from .apikey import auth_kwargs
+from .episodes import blank_noise, scan as scan_episode_markers, score_for, season_penalty
 from .utils import sanitize_filename, apply_truncation, get_full_extension, normalize_filename, yellow, green, yellow_bold, red_bold, green_bold, light_blue, reset
 
 
@@ -153,6 +154,11 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
     episodes, then picks the best one by match quality score.
     """
     normalized = normalize_filename(file.name)
+    # Tags like 1080p, x264, 5.1 or (2019) contain numbers that are never
+    # episode numbers. Blanking them once stops every matcher below from
+    # misreading them ("5.1" used to look exactly like episode 5).
+    matchable = blank_noise(normalized)
+    generic_markers = scan_episode_markers(normalized)
 
     # PHASE 1: Collect all possible matches with their quality scores
     all_matches = []
@@ -186,7 +192,7 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
 
             multi_episode_match = None
             for pattern in multi_episode_patterns:
-                multi_episode_match = re.search(pattern, normalized, re.IGNORECASE)
+                multi_episode_match = re.search(pattern, matchable, re.IGNORECASE)
                 if multi_episode_match:
                     break
 
@@ -241,19 +247,33 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
             ]
 
             # Collect matches for this episode
+            already_found = len(all_matches)
             for pattern in patterns + next_patterns:
-                m = re.search(pattern, normalized, re.IGNORECASE)
+                m = re.search(pattern, matchable, re.IGNORECASE)
                 if m:
-                    score = _match_quality(normalized, m, new_name, local_episode_number)
+                    score = _match_quality(matchable, m, new_name, local_episode_number) - season_penalty(season_number, matchable)
                     new_file_name = f"{new_name}{get_full_extension(file.name)}"
                     dest_dir = Path(output_path) if output_path else file.parent
                     final_output_path = dest_dir / new_file_name
                     all_matches.append((score, season_number, tmdb_episode_number, local_episode_number, new_name, final_output_path))
                     break
 
-    # PHASE 2: Pick the best match by quality score
+            # Nothing in the literal list recognised this episode, so fall back to
+            # the generic markers, which understand conventions the list above
+            # never spell-checked (Ep01v2, [E02], episode7, 第12话 in brackets...).
+            if len(all_matches) == already_found:
+                score = score_for(generic_markers, season_number, local_episode_number) - season_penalty(season_number, matchable)
+                if score:
+                    new_file_name = f"{new_name}{get_full_extension(file.name)}"
+                    dest_dir = Path(output_path) if output_path else file.parent
+                    final_output_path = dest_dir / new_file_name
+                    all_matches.append((score, season_number, tmdb_episode_number, local_episode_number, new_name, final_output_path))
+
+    # PHASE 2: Pick the best match by quality score. Ties go to the lowest season,
+    # so an unqualified "Ep03" means season 1 rather than whichever season the
+    # cache happened to iterate first.
     if all_matches:
-        all_matches.sort(key=lambda x: x[0], reverse=True)
+        all_matches.sort(key=lambda match: (-match[0], match[1]))
         best_score, _, _, _, _, best_path = all_matches[0]
         return True, best_path
 
