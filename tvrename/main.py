@@ -161,16 +161,19 @@ def main():
     # ============================================================
     rename_mapping = {}
     unmatched_files = []
+    collision_files = []  # matched, but two sources claim the same target
+    used_targets = set()
 
     for file in files:
         if not file.is_file() or "BitComet" in file.name or file.name == ".config":
             continue
         matched, final_output_path = process_file(file, series_name, season_data_cache, episode_shift, args, output_path)
         if matched:
-            if final_output_path in rename_mapping.values():
-                unmatched_files.append(file)
+            if final_output_path in used_targets:
+                collision_files.append(file)
             else:
                 rename_mapping[file] = final_output_path
+                used_targets.add(final_output_path)
         else:
             unmatched_files.append(file)
 
@@ -219,7 +222,7 @@ def main():
     # Summary
     # ============================================================
     total_processed = len(executed) + len(errors) + len(skipped)
-    total_matched = total_processed + len(unmatched_files)
+    total_matched = total_processed + len(unmatched_files) + len(collision_files)
 
     if total_matched > 0 or args.action == "dry-run":
         if args.action == "dry-run":
@@ -231,6 +234,13 @@ def main():
         print(f"{red_bold}{len(errors)} file(s) had errors{reset}")
         for err in errors:
             print(f"  {red}✗{reset} {err.name}")
+
+    if collision_files:
+        print(f"{yellow_bold}{len(collision_files)} file(s) skipped (another file claims the same target name){reset}")
+        for cf in collision_files[:10]:
+            print(f"  {yellow}–{reset} {cf.name}")
+        if len(collision_files) > 10:
+            print(f"  {yellow}... and {len(collision_files) - 10} more{reset}")
 
     if unmatched_files:
         print(f"{yellow_bold}{len(unmatched_files)} file(s) skipped (no pattern match){reset}")

@@ -109,7 +109,7 @@ tvrename [options]
 *   `--add-key [API_KEY]`: Store your TMDb API key or v4 read access token and exit. Without a value the key is prompted for without echoing.
 *   `--q SERIES_TITLE_OR_TMDB_ID`: TMDb ID or series title to search for.
 *   `--input INPUT`: Path to the input directory or file (supports wildcards). Accepts multiple patterns (e.g. `"*mkv" "*.ass"`). Defaults to the current directory.
-*   `--format FORMAT`: Custom format for renaming files.  Supports placeholders like `{n}` (series name), `{t}` (episode title), and `{s00e00}` (season and episode number).  Also supports `.take(length)` for truncation.
+*   `--format FORMAT`: Custom format for renaming files.  Supports placeholders like `{n}` (series name), `{t}` (episode title), `{s00e00}` (season and episode number), and `{e}` (zero-padded episode number).  Also supports `.take(length)` for truncation.
 *   `--lang LANG`: Language for TMDb data (default: `ja-JP`).
 *   `--shift N`: Override the episode shift from `.config` for this run. Wins over any `.config` file; see [Configuration File](#configuration-file).
 *   `--season SEASON`: Process only a specific season (default: all).

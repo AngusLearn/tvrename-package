@@ -169,13 +169,17 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
             continue
 
         for episode in episodes:
-            tmdb_episode_number = episode["episode_number"]
+            # TMDb leaves episode_number/name null for many specials entries;
+            # those cannot be matched, so skip them instead of crashing.
+            tmdb_episode_number = episode.get("episode_number")
+            if tmdb_episode_number is None:
+                continue
             local_episode_number = tmdb_episode_number - episode_shift
 
             if local_episode_number < 0:
                 continue
 
-            episode_title = sanitize_filename(episode["name"])
+            episode_title = sanitize_filename(episode.get("name") or f"Episode {tmdb_episode_number}")
 
             if not args.format:
                 new_name = f"{series_name} - S{season_number:02d}E{tmdb_episode_number:02d} - {episode_title}"
@@ -184,6 +188,7 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
                 new_name = apply_truncation(new_name, "n", series_name)
                 new_name = apply_truncation(new_name, "t", episode_title)
                 new_name = new_name.replace("{s00e00}", f"S{season_number:02d}E{tmdb_episode_number:02d}")
+                new_name = new_name.replace("{e}", f"{tmdb_episode_number:02d}")
 
             multi_episode_patterns = [
                 rf"\bS{season_number:02d}E{local_episode_number:02d}\s*-\s*(\d{{2,3}})\b",
@@ -201,9 +206,10 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
                 range_end = int(multi_episode_match.group(1))
                 if range_end >= local_episode_number:
                     episode_titles = [
-                        sanitize_filename(ep["name"])
+                        sanitize_filename(ep.get("name") or f"Episode {ep['episode_number']}")
                         for ep in episodes
-                        if tmdb_episode_number <= ep["episode_number"] <= range_end
+                        if ep.get("episode_number") is not None
+                        and tmdb_episode_number <= ep["episode_number"] <= range_end
                     ]
                     if episode_titles:
                         is_range_start = True
@@ -216,13 +222,14 @@ def process_file(file, series_name, season_data_cache, episode_shift, args, outp
                             new_name = apply_truncation(new_name, "n", series_name)
                             new_name = apply_truncation(new_name, "t", title_str)
                             new_name = new_name.replace("{s00e00}", range_str)
+                            new_name = new_name.replace("{e}", f"{local_episode_number:02d}")
 
             patterns = [
                 rf"\bS{season_number:02d}E{local_episode_number:02d}\b",
                 rf"\bS{season_number:02d}EP{local_episode_number:02d}\b",
                 rf"\b0?{season_number}x{local_episode_number:02d}\b",
                 rf"\b{season_number}xSpecial {local_episode_number}\b",
-                rf"(-| |\[|.)S{season_number:02d}E{local_episode_number:02d}(?:v\d{{1}})?(\]| |-|\[|\.)",
+                rf"(-| |\[|\.)S{season_number:02d}E{local_episode_number:02d}(?:v\d{{1}})?(\]| |-|\[|\.)",
             ]
 
             next_patterns = [
